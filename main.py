@@ -187,11 +187,7 @@ class RealSteganalysis:
 
     @staticmethod
     def _looks_like_hidden_data(text):
-        """
-        Простая эвристика, что строка может быть скрытой:
-         - содержит ключевые слова: secret, key, password, flag, stego, BEGIN, ----- и т.д.
-         - либо содержит много пробелов и букв (чтобы не ловить случайный шум)
-        """
+
         if not text or len(text) < 8:
             return False
         t = text.lower()
@@ -237,14 +233,6 @@ class RealSteganalysis:
 
     @staticmethod
     def analyze_pixel_correlations(image_path, sample_size=50000):
-        """
-        Улучшил метод корреляции:
-         - преобразую в grayscale
-         - выбираю случайную выборку пар соседних пикселей, чтобы статистика была репрезентативной
-         - считаю корреляции Пирсона для горизонтали, вертикали, диагонали
-         - даю более гибкие пороги и возвращаю метрики
-        Комментарии простые — "студенческие".
-        """
         try:
             arr = image_to_array_gray(image_path)  # float32
             h, w = arr.shape
@@ -375,7 +363,6 @@ class RealSteganalysis:
         noise = np.random.normal(0, 8, size=(height, width)).astype(np.int32)
         img = np.clip(base.astype(np.int32) + noise, 0, 255).astype(np.uint8)
 
-        # если хотим стего — встраиваем простую строку в LSB последовательность
         if with_stego:
             msg = b"secret=STEGOTEST;key=abc123"
             bits = []
