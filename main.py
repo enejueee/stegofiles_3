@@ -1,12 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Steganography Analyzer - Single File Version (PySide6)
-Добавлены:
- - LSB извлечение текста
- - "AI" классификатор (логистическая регрессия, обучается на синтетике)
-Комментарии написаны простым стилем, как будто студент оставил заметки :)
-"""
-
 import sys
 import os
 from pathlib import Path
@@ -19,7 +10,7 @@ import numpy as np
 from PIL import Image
 from pdf2image import convert_from_path
 
-# PySide6 вместо PyQt5
+
 from PySide6 import QtWidgets, QtGui, QtCore
 
 # ML библиотека для простого классификатора
@@ -58,15 +49,9 @@ def entropy_of_array(arr):
 
 # -----------------------------
 # Класс реального стегоанализа
-# (старался писать комменты по-простому)
 # -----------------------------
 
 class RealSteganalysis:
-    """
-    Тут мы делаем анализ изображения: LSB, корреляции, метрики,
-    + LSB-извлечение текста, + "AI" классификатор.
-    Я — студент, поэтому комменты простые и честные :)
-    """
 
     # Кеш классификатора (обучаем один раз по требованию)
     _ai_model = None
@@ -74,7 +59,6 @@ class RealSteganalysis:
 
     @staticmethod
     def analyze_image_comprehensive(image_path):
-        """Собираем всё в кучу и возвращаем результат"""
         results = []
 
         # LSB анализ и попытка извлечения текста
@@ -221,13 +205,11 @@ class RealSteganalysis:
         return False
 
     # -----------------------------
-    # Метаданные (упрощённо)
+    # Метаданные
     # -----------------------------
     @staticmethod
     def extract_metadata(image_path):
-        """
-        Проверяем EXIF-атрибуты — простая проверка.
-        """
+
         try:
             img = Image.open(image_path)
             exif = None
@@ -252,10 +234,7 @@ class RealSteganalysis:
         except Exception as e:
             return {'method': 'Метаданные', 'status': f'Ошибка: {e}', 'found': False, 'data': []}
 
-    # -----------------------------
-    # Анализ корреляций между пикселями
-    # (улучшенный, более стабильный)
-    # -----------------------------
+
     @staticmethod
     def analyze_pixel_correlations(image_path, sample_size=50000):
         """
@@ -329,12 +308,12 @@ class RealSteganalysis:
             ver_a = np.array(ver_a); ver_b = np.array(ver_b)
             diag_a = np.array(diag_a); diag_b = np.array(diag_b)
 
-            # Считаем корреляции (защищаемся от пустых массивов)
+            # Считаем корреляции
             corr_h = pearson_corr(hor_a, hor_b) if hor_a.size > 10 else 0.0
             corr_v = pearson_corr(ver_a, ver_b) if ver_a.size > 10 else 0.0
             corr_d = pearson_corr(diag_a, diag_b) if diag_a.size > 10 else 0.0
 
-            # Порог — настраиваемый, если корреляция ниже 0.85 => подозрительно
+            # если корреляция ниже 0.85 => подозрительно
             suspicious = (corr_h < 0.85) or (corr_v < 0.85) or (corr_d < 0.65)
 
             return {
@@ -380,15 +359,11 @@ class RealSteganalysis:
             return {'method': 'Гистограмма/энтропия', 'status': f'Ошибка: {e}', 'found': False, 'data': []}
 
     # -----------------------------
-    # AI классификатор (обучаем на синтетике)
+    # AI классификатор
     # -----------------------------
     @staticmethod
     def _generate_synthetic_example(width=128, height=128, with_stego=False):
-        """
-        Генерим простое изображение: гладкий градиент + шум.
-        Если with_stego=True — встраиваем короткую ASCII-строку в LSB.
-        Это не идеально, но достаточно для обучения простого классификатора.
-        """
+
         # базовый градиент
         xs = np.linspace(0, 255, width, dtype=np.uint8)
         ys = np.linspace(0, 255, height, dtype=np.uint8)
@@ -402,7 +377,7 @@ class RealSteganalysis:
 
         # если хотим стего — встраиваем простую строку в LSB последовательность
         if with_stego:
-            msg = b"secret=STEGOTEST;key=abc123"  # пример сообщения
+            msg = b"secret=STEGOTEST;key=abc123"
             bits = []
             for byte in msg:
                 for i in range(8):
@@ -418,8 +393,7 @@ class RealSteganalysis:
 
     @staticmethod
     def _extract_features_for_ml_from_array(gray_arr):
-        """Делаем вектор признаков из grayscale изображения"""
-        # признаков немного: LSB-распределение, корреляции (на подвыборке), энтропия, peak_ratio
+
         flat = gray_arr.flatten().astype(np.uint8)
 
         # LSB ratio
@@ -447,10 +421,7 @@ class RealSteganalysis:
 
     @staticmethod
     def _train_ai_model(n_samples=200):
-        """
-        Обучаем простую логистическую регрессию на синтетике.
-        Берём n_samples/2 "чистых" и n_samples/2 "со стего".
-        """
+
         X = []
         y = []
         for i in range(n_samples):
@@ -479,10 +450,7 @@ class RealSteganalysis:
 
     @staticmethod
     def ai_predict(image_path):
-        """
-        Предсказание на текущем изображении. Если модель не обучена — обучаем.
-        Возвращает (probability_of_stego, note)
-        """
+
         try:
             if RealSteganalysis._ai_model is None:
                 # тренируем модель — замечание: это студентский хак, но работает
@@ -500,16 +468,11 @@ class RealSteganalysis:
         except Exception as e:
             return 0.0, f"AI error: {e}"
 
-# -----------------------------
-# PDF Processor (pdf2image)
-# -----------------------------
+
 class PDFProcessor:
     @staticmethod
     def extract_images_from_pdf(pdf_path):
-        """
-        Берём страницы pdf как изображения через pdf2image.
-        Сохраним их в папку EXTRACT_FOLDER.
-        """
+
         ensure_extract_folder()
         pages = convert_from_path(pdf_path)
         out = []
@@ -521,10 +484,7 @@ class PDFProcessor:
 
     @staticmethod
     def analyze_extracted_images():
-        """
-        Анализ всех изображений в папке EXTRACT_FOLDER.
-        Возвращаем список результатов с метаданными.
-        """
+
         out = []
         files = sorted([f for f in os.listdir(EXTRACT_FOLDER) if f.lower().endswith(('.png','.jpg','.jpeg'))])
         for f in files:
@@ -546,9 +506,6 @@ class PDFProcessor:
             })
         return out
 
-# -----------------------------
-# GUI: диалоги и основное окно
-# -----------------------------
 
 class SingleImageAnalysisDialog(QtWidgets.QDialog):
     """Диалог показа анализа одного изображения"""
@@ -647,7 +604,7 @@ class SingleImageAnalysisDialog(QtWidgets.QDialog):
         self.setLayout(outer_layout)
 
     def save_report(self):
-        """Сохранение простого текстового отчёта"""
+
         fn, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Сохранить отчет", f"report_{Path(self.image_path).stem}.txt", "Text Files (*.txt)")
         if not fn:
             return
@@ -748,9 +705,7 @@ class ExtractionResultsDialog(QtWidgets.QDialog):
         self.setLayout(layout)
 
 
-# -----------------------------
-# Главное окно приложения
-# -----------------------------
+
 class SteganoApp:
     def __init__(self):
         self.app = QtWidgets.QApplication(sys.argv)
@@ -860,7 +815,7 @@ class SteganoApp:
                 QtWidgets.QMessageBox.warning(self.window, "Ошибка", f"Не удалось проанализировать изображение: {e}")
 
     def train_ai_manual(self):
-        """Ручной запуск обучения AI (если хотите знать, сколько времени заняло)."""
+
         dlg = QtWidgets.QMessageBox(self.window)
         dlg.setWindowTitle("Обучение AI")
         dlg.setText("Запустить обучение AI на синтетических данных? Это займет пару секунд.")
